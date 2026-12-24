@@ -231,8 +231,10 @@ class Film:
                 title(txt,156,37,'#fff5de')
         return pic
 
-def render(path,output,width):
-    film=Film(json.loads(path.read_text(encoding='utf8')),width)
+def render(path,output,width,music=None,impact=None):
+    from episodes import make_film
+    from soundtrack import mux
+    film=make_film(json.loads(path.read_text(encoding='utf8')),width)
     tmp=output.with_suffix('.partial.mp4')
     command=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24',
              '-s',f'{width}x{film.h}','-r',str(FPS),'-i','pipe:0','-c:v','libx264',
@@ -243,6 +245,10 @@ def render(path,output,width):
         proc.stdin.close()
         if proc.wait():
             raise RuntimeError('Encoding failed')
+    if music or impact:
+        mixed=output.with_suffix('.mixed.mp4')
+        mux(tmp,mixed,film.s.get('hits',[16.5,18.5,22.6]),music,impact)
+        mixed.replace(tmp)
     verify(tmp,width)
     tmp.replace(output)
 
@@ -271,7 +277,9 @@ if __name__=='__main__':
     parser.add_argument('episodes',nargs='*',type=Path,default=[ROOT/'swing.json'])
     parser.add_argument('--width',type=int,default=1080)
     parser.add_argument('--out',type=Path,default=Path('renders'))
+    parser.add_argument('--music',type=Path)
+    parser.add_argument('--impact',type=Path)
     args=parser.parse_args()
     args.out.mkdir(exist_ok=True,parents=True)
     for path in args.episodes:
-        render(path,args.out/(path.stem+'.mp4'),args.width)
+        render(path,args.out/(path.stem+'.mp4'),args.width,args.music,args.impact)

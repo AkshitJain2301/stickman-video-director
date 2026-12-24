@@ -1,3 +1,6 @@
 renders/
 __pycache__/
 *.partial.mp4
+audio/
+*.mixed.mp4
+.venv/

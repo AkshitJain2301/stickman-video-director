@@ -13,6 +13,3 @@ Scope covers selected implementation files on the four default branches, not an 
 
 [Opuscar's licence](https://github.com/lemomo-ai/lemo-opuscar/blob/main/LICENSE) separates MIT code, noncommercial docs and prompts, and attribution-licensed demo imagery with exclusions. Check the exact paths, third-party credits and any commercial permission before importing anything. [PixelFX](https://github.com/patch-gg/pixelfx/blob/main/LICENSE), [Claude Animated Shorts](https://github.com/mromidev/claude-animated-shorts/blob/main/LICENSE) and [Manim](https://github.com/ManimCommunity/manim/blob/main/LICENSE) have MIT root notices. Retain applicable notices if code is subsequently incorporated. Check external dependencies and media separately.
 
-## Future production work
-
-Add distinct story solvers for simultaneous rescue and rivalry, then require a different goal, obstacle, choice and consequence in each episode plan. A different landscape seed alone does not count. Assess foot contact and readability across scenes before batch publishing.
