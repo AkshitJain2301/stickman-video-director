@@ -28,6 +28,9 @@ def draw_background(w, h):
 
 
 def frame(data, t, size, background=None):
+    if data.get("version")==2:
+        from .action_render import frame as action_frame
+        return action_frame(data,t,size,background)
     w,h = size
     img = (background or draw_background(w,h)).copy()
     d = ImageDraw.Draw(img)
@@ -131,9 +134,14 @@ def technical_review(path, data, profile):
         "silent_test":not any(s["codec_type"]=="audio" for s in streams),
         "pixel_format":v.get("pix_fmt")=="yuv420p"
     }
-    return {"technical":checks,"technical_pass":all(checks.values()),"visual_review":"pending",
+    result={"technical":checks,"technical_pass":all(checks.values()),"visual_review":"pending",
             "audio_review":"not_applicable_silent_test","publish_ready":False,
             "frames":expected,"sha256":sha(path),"profile":profile}
+    if data.get("version")==2:
+        from .action import rig_report
+        result["rig"]=rig_report(data,fps)
+        result["technical_pass"] = result["technical_pass"] and result["rig"]["pass"]
+    return result
 
 
 def render(data, profile, output_root):
@@ -141,7 +149,7 @@ def render(data, profile, output_root):
     width,height,fps=PROFILES[profile]
     # Include code and manifest hashes; new source creates a new cache location.
     fingerprint=hashlib.sha256(json.dumps(data,sort_keys=True,separators=(",",":")).encode()
-        +Path(__file__).read_bytes()+Path(__file__).with_name("spec.py").read_bytes()+profile.encode()+__version__.encode()).hexdigest()
+        +b"".join(p.read_bytes() for p in sorted(Path(__file__).parent.glob("*.py")))+profile.encode()+__version__.encode()).hexdigest()
     directory=Path(output_root)/data["id"]/fingerprint[:16]
     directory.mkdir(parents=True,exist_ok=True)
     out=directory/"film.mp4"
@@ -153,7 +161,11 @@ def render(data, profile, output_root):
         review["fingerprint"]=fingerprint
         report.write_text(json.dumps(review,indent=2)+"\n",encoding="utf-8")
         return out,review
-    bg=draw_background(width,height)
+    if data.get("version")==2:
+        from .action_render import background as action_background
+        bg=action_background(width,height)
+    else:
+        bg=draw_background(width,height)
     temp=directory/"film.partial.mp4"
     count=round(data["duration"]*fps)
     command=["ffmpeg","-hide_banner","-loglevel","error","-nostdin","-n",
