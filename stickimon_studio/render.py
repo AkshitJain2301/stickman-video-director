@@ -28,6 +28,9 @@ def draw_background(w, h):
 
 
 def frame(data, t, size, background=None):
+    if data.get("version")==3:
+        from .combat_render import frame as combat_frame
+        return combat_frame(data,t,size,background)
     if data.get("version")==2:
         from .action_render import frame as action_frame
         return action_frame(data,t,size,background)
@@ -141,6 +144,10 @@ def technical_review(path, data, profile):
         from .action import rig_report
         result["rig"]=rig_report(data,fps)
         result["technical_pass"] = result["technical_pass"] and result["rig"]["pass"]
+    if data.get("version")==3:
+        from .combat import combat_report
+        result["combat"]=combat_report(data,fps)
+        result["technical_pass"] = result["technical_pass"] and result["combat"]["pass"]
     return result
 
 
@@ -161,7 +168,10 @@ def render(data, profile, output_root):
         review["fingerprint"]=fingerprint
         report.write_text(json.dumps(review,indent=2)+"\n",encoding="utf-8")
         return out,review
-    if data.get("version")==2:
+    if data.get("version")==3:
+        from .combat_render import background as combat_background
+        bg=combat_background(width,height)
+    elif data.get("version")==2:
         from .action_render import background as action_background
         bg=action_background(width,height)
     else:
