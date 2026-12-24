@@ -20,6 +20,8 @@ def number(value, name, low, high):
 def validate(data):
     if not isinstance(data, dict) or data.get("version") not in (1,2,3) or isinstance(data.get("version"),bool):
         raise ValueError("Expected episode manifest version 1, 2 or 3")
+    from .stage import validate_stage
+    validate_stage(data)
     v2=data["version"]==2
     if not isinstance(data.get("id"), str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", data["id"]):
         raise ValueError("Invalid episode id")
