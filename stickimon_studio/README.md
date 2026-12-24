@@ -1,10 +1,10 @@
-# STICKIMON Studio · Phase 1
+# STICKIMON Studio · Phase 2 (v0.2.0)
 Local-first, original motivational-Shorts production foundation for the STICKIMON channel.
 
 This directory is intentionally independent of the upstream directing-stickman-videos Skill.
-Its original implementation is not patched. The Phase 1 renderer is a small **2D procedural proof of concept**, not the B6 Studio 62 engine and not a claim of professional animation or publishing readiness.
+Its original implementation is not patched. Phase 2 adds an articulated 2D action backend while retaining the Phase 1 manifest/renderer. Neither is B6 Studio 62, and neither implies publish-ready professional quality.
 
-## Quick start (Windows PowerShell or Unix shell)
+## Phase 2 quick start (Windows PowerShell or Unix shell)
 Run from the repository root with Python 3.11+ (3.12 recommended), FFmpeg with libx264 and FFprobe on PATH. No API keys or video-model credits are necessary. Optional upstream B6 requires its own dependencies, including Node and a working WebGPU adapter.
 
 ```sh
@@ -18,13 +18,13 @@ Unix: `source .venv/bin/activate`
 python -m pip install -r stickimon_studio/requirements.txt
 python -m stickimon_studio doctor
 python -m unittest discover -s stickimon_studio/tests -v
-python -m stickimon_studio init-pilot stickimon_studio/episodes/pilot.json
-python -m stickimon_studio validate stickimon_studio/episodes/pilot.json
-python -m stickimon_studio render stickimon_studio/episodes/pilot.json --profile preview
-python -m stickimon_studio render stickimon_studio/episodes/pilot.json --profile test60
+python -m stickimon_studio init-action stickimon_studio/episodes/action.json
+python -m stickimon_studio validate stickimon_studio/episodes/action.json
+python -m stickimon_studio render stickimon_studio/episodes/action.json --profile preview
+python -m stickimon_studio render stickimon_studio/episodes/action.json --profile test60
 ```
 
-Use `init-pilot` once per file; it refuses to overwrite. Output is local at
+Use `init-action` (v2) or `init-pilot` (legacy v1) once per file; it refuses to overwrite. Output is local at
 `stickimon_studio/outputs/<episode-id>/<fingerprint>/film.mp4`, alongside `review.json`.
 Preview = 540×960 at 30 fps; test60 = 1080×1920 at true 60 fps, sampled at each frame rather than duplicate frames.
 Both are silent engineering clips. Final production remains out of scope.
@@ -37,7 +37,30 @@ python -m stickimon_studio batch stickimon_studio/episodes --profile preview
 
 Batch preserves available successful episodes when another fails and exits nonzero if any fail. It is not an automatic story generator.
 
-## Architecture
+## Phase 2 animation architecture
+
+| Module | Responsibility |
+|---|---|
+| `motion.py` | Normalized pose curves, 13 motion primitives, world-distance stance foot paths, smooth incoming cross-fades, monotonic cubic root interpolation |
+| `rig.py` | 2-bone IK, fixed-length arm/leg segments, torso and neck, deterministic joint bend, clamped-target reporting |
+| `action.py` | Original eight-second run / jump / land / stumble / recovery story, v2 manifest fixture and frame-wise rig diagnostics |
+| `action_render.py` | Layered procedural scenery, outlined rig, warm highlights, ground shadows, event-timed particles and independently animated camera pan/zoom/height |
+| `spec.py` | Backward-compatible v1 and v2 validation |
+| `render.py` | Dispatch, cache keyed by package source and manifest, native frame sampling and encoded-media technical/rig QA |
+
+**Motion vocabulary (13 clips):** idle, walk, run, brace, jump, land, stumble, recover, dodge, block, punch, kick, victory. Combat clips are solo rehearsal gestures, not interactive fight choreography or collision physics.
+
+### Version 2 authoring contract
+
+Use `init-action` to create a complete valid manifest. Root x/lift keys cover the full duration, sampled by a shape-preserving C1 cubic curve in seconds. The `clips` array is contiguous and covers the whole duration; each clip has `start`, `end`, `name` and `blend` (seconds of incoming crossfade). Noninitial clips need a positive blend, no longer than the clip. Camera keys include x, y and zoom (0.8–2.8); move and compose natively in the 540×960 logical plane. Render at 30 or 60 fps.
+
+`walk` and `run` are distance-driven, with a grounded ankle offset cancelling root displacement during the stance portion. Other clips use smoothstep-interpolated pose keys. Limb IK keeps both segments fixed-length and reports unreachable targets. Direction is right-facing; gait crossfades, shoes, contacts and expressive pose changes still require choreography and creative review. The ravine is the only environment. New stories should use original timelines rather than simply replaying the pilot.
+
+Frame-by-frame validation reports bone-length error, adjusted target count, nonfinite coordinates and grounded root over the gap. The pass condition does **not** certify gameplay physics, all body/prop collisions, all visual foot contacts, audio, or artistic quality. Output reports keep visual review pending and publication false.
+
+The eight-second v2 pilot is silent, with native portrait 1080p at 60 FPS. Run the two profiles and consult `review.json` for diagnostics. See [Phase 2 validation](PHASE2_VALIDATION.md).
+
+## Phase 1 architecture (retained)
 | Component | Phase 1 |
 |---|---|
 | CLI / episode orchestration | doctor, init-pilot, validate, render, batch |
@@ -61,16 +84,18 @@ Every episode is a new authored manifest, not a rerender of upstream reference f
 - Local projects should not be written inside the upstream installed Skill.
 - A partially interrupted render is not automatically trusted or overwritten.
 
-## Next development milestones
+## Roadmap beyond Phase 2
 1. Verify upstream B6 doctor, runtime, WebGPU and native examples against the target Windows machine. Keep its existing 30 fps contract intact.
-2. Decide joint/rig design, physically grounded gait and contact solving; add continuous pose blending and camera shot cuts with tests.
+2. Expand Phase 2 rig to bilateral facing, richer acting, exact contact constraints through transitions and interacting characters; add camera cuts and true collision-aware action.
 3. Introduce environment, prop and motion registries; author original survival/action scenarios.
 4. Prototype a separate B6 adapter if the GPU runtime works. Native B6 60 fps needs changes to sampling, cut validation, captions, probes and audio tolerances, not a changed encoder flag.
 5. Add story and shot authoring, script/asset provenance, optional authorized sound, visual/audio review and release approvals.
 6. Build a queue with per-episode checkpoint/resume and show a short original pilot to the creator before approving longer production.
 7. Generate distinct episodes and publishing metadata. Never publish or claim monetization automatically.
 
-## Phase 1 limitations
-The procedural pilot is deliberately simple: flat geometric environment, small manually authored pose library, piecewise interpolation, limited camera control and approximate locomotion. No combat engine, full physics, automatic script-to-video workflow, generated audio, or verified B6/WebGPU execution. Test60 is a separate 2D backend, not an upstream 60 fps patch. Human full-speed creative review is required before it is useful as a publishable episode.
+## Known limitations and legacy Phase 1
+The legacy procedural pilot is deliberately simple: flat geometric environment, small manually authored pose library, piecewise interpolation, limited camera control and approximate locomotion. No combat engine, full physics, automatic script-to-video workflow, generated audio, or verified B6/WebGPU execution. Test60 is a separate 2D backend, not an upstream 60 fps patch. Human full-speed creative review is required before it is useful as a publishable episode.
 
 Upstream software remains governed by its existing MIT license; third-party assets have independent terms.
+
+Phase 2 adds continuous clip blending, fixed-length expressive limbs, distance-driven gait, cubic motion, art/camera enhancements and 13 tested primitives; it remains a short 2D engineering animation and does not replace the upstream B6 engine. No autonomous story authoring, full rigid-body physics, interacting combat, generated audio, character turnarounds or full-speed creative acceptance yet.
