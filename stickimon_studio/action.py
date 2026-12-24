@@ -5,6 +5,7 @@ import math
 from .motion import root_sample,timeline_pose
 from .rig import articulate,ARM,LEG
 from .spec import sample
+from .stage import gap_for
 
 GROUND=686.0
 GAP=(250.0,345.0)
@@ -65,6 +66,7 @@ def rig_report(data,fps):
     These are engineering measurements, not creative review results.
     """
     frames=round(data["duration"]*fps)
+    gap=gap_for(data); clipped=0; below=0
     max_error=0.;adjusted=0;unsupported=[];nonfinite=0
     for i in range(frames):
         root,s=state(data,i/fps)
@@ -72,8 +74,14 @@ def rig_report(data,fps):
             max_error=max(max_error,abs(math.dist(chain.root,chain.joint)-lengths[0]),abs(math.dist(chain.joint,chain.tip)-lengths[1]))
             adjusted+=int(chain.clamped)
             nonfinite+=sum(not math.isfinite(v) for p in (chain.root,chain.joint,chain.tip) for v in p)
-        if root["lift"]<.5 and GAP[0]+1<root["x"]<GAP[1]-1:
+        if gap and root["lift"]<.5 and gap[0]+1<root["x"]<gap[1]-1:
             unsupported.append(i)
+        if "stage" in data:
+            cam=sample(data["camera"],i/fps); z=cam["zoom"]
+            joints=[s.head,s.hip,s.shoulder]+[p for c in (s.far_leg,s.near_leg,s.far_arm,s.near_arm) for p in (c.joint,c.tip)]
+            clipped+=int(any(not (0<=(x-cam["x"])*z+270<=540 and 0<=(y-cam["y"])*z+489.6<=960) for x,y in joints))
+            below+=int(max(s.far_leg.tip[1],s.near_leg.tip[1])>GROUND+1)
     return {"frames_sampled":frames,"max_bone_error":max_error,"clamped_limb_targets":adjusted,
             "nonfinite_coordinates":nonfinite,"grounded_root_over_gap_frames":unsupported,
-            "pass":max_error<1e-5 and not nonfinite and not unsupported}
+            "body_joint_out_of_frame_frames":clipped,"below_floor_frames":below,
+            "pass":max_error<1e-5 and not nonfinite and not unsupported and not clipped and not below}
