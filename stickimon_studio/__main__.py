@@ -36,6 +36,8 @@ def main(argv=None):
     init.add_argument("manifest",type=Path)
     action=sub.add_parser("init-action")
     action.add_argument("manifest",type=Path)
+    combat=sub.add_parser("init-combat")
+    combat.add_argument("manifest",type=Path)
     for name in ["validate","render"]:
         cmd=sub.add_parser(name);cmd.add_argument("manifest",type=Path)
         if name=="render":
@@ -49,11 +51,13 @@ def main(argv=None):
     try:
         if args.command=="doctor":
             r=doctor();print(json.dumps(r,indent=2));return 0 if r["ready_for_local_pilot"] else 1
-        if args.command in {"init-pilot","init-action"}:
+        if args.command in {"init-pilot","init-action","init-combat"}:
             args.manifest.parent.mkdir(parents=True,exist_ok=True)
             with args.manifest.open("x",encoding="utf-8") as f:
                 from .action import action_pilot
-                json.dump(validate(action_pilot() if args.command=="init-action" else pilot()),f,indent=2);f.write("\n")
+                from .combat import combat_pilot
+                factory={"init-action":action_pilot,"init-combat":combat_pilot,"init-pilot":pilot}[args.command]
+                json.dump(validate(factory()),f,indent=2);f.write("\n")
             print(args.manifest);return 0
         if args.command=="batch":
             from .render import render
