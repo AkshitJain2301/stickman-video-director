@@ -103,6 +103,7 @@ class Film:
         z=k*zoom
         kick=max(0,1-abs(t-18.5)*4)
         cx=hx*.69+86+85*pull
+        cx=min(cx,hx+190/zoom-45)  # keep the trailing silhouette inside the portrait frame
         cy=hy+45-58*pull+kick*6*cos(t*85)
         if 11.4<=t<13:
             cx,cy,z=10,125,k*(3.8+.35*(t-11.4))

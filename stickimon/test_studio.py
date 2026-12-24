@@ -36,3 +36,14 @@ class Tests(unittest.TestCase):
         a=Film(self.spec,180).frame(1)
         self.spec['seed']+=1
         self.assertNotEqual(a.tobytes(),Film(self.spec,180).frame(1).tobytes())
+
+    def test_backswing_framing(self):
+        film=Film(self.spec,180)
+        for i in range(140,166):
+            frame=film.frame(i/10)
+            mask=frame.convert('RGB')
+            points=[x for y in range(80,270) for x in range(180)
+                    if mask.getpixel((x,y))==(255,189,50)]
+            self.assertTrue(points, i)
+            self.assertGreater(min(points),5)
+            self.assertLess(max(points),175)
