@@ -6,6 +6,7 @@ import random
 from PIL import Image,ImageDraw
 from .action import state,GROUND,GAP
 from .spec import sample
+from .stage import gap_for, scenery
 
 
 def background(w,h):
@@ -40,17 +41,21 @@ def frame(data,t,size,bg=None):
         a=tr((p[0]-rx,p[1]-ry),depth);b=tr((p[0]+rx,p[1]+ry),depth)
         d.ellipse((*a,*b),fill=col)
     # Stylized moon/sun, atmospheric silhouettes, receding cliff layers.
-    ellipse((425,432),74,74,"#756161",.10)
-    ellipse((425,432),59,59,"#9A7771",.10)
-    ellipse((425,432),42,42,"#E0B18D",.10)
-    for p,col,depth in [
-        ([(-700,645),(-520,430),(-370,489),(-255,350),(-135,474),(0,405),(119,530),(247,310),(320,455),(415,365),(560,510),(695,347),(810,462),(1010,310),(1350,642)],"#283549",.16),
-        ([(-700,715),(-500,580),(-348,490),(-200,602),(-55,448),(70,555),(140,527),(265,620),(375,466),(470,566),(590,480),(710,611),(865,465),(1200,700)],"#344456",.31),
-        ([(-700,775),(-450,639),(-300,565),(-150,666),(-35,580),(110,675),(240,533),(320,653),(455,575),(570,665),(690,549),(890,669),(1200,780)],"#1E2C3A",.52)
-    ]:
-        poly(p+[(1350,1500),(-700,1500)],col,depth)
+    if "stage" in data:
+        scenery(data["stage"],poly,line,ellipse,GROUND)
+    else:
+        ellipse((425,432),74,74,"#756161",.10)
+        ellipse((425,432),59,59,"#9A7771",.10)
+        ellipse((425,432),42,42,"#E0B18D",.10)
+        for p,col,depth in [
+            ([(-700,645),(-520,430),(-370,489),(-255,350),(-135,474),(0,405),(119,530),(247,310),(320,455),(415,365),(560,510),(695,347),(810,462),(1010,310),(1350,642)],"#283549",.16),
+            ([(-700,715),(-500,580),(-348,490),(-200,602),(-55,448),(70,555),(140,527),(265,620),(375,466),(470,566),(590,480),(710,611),(865,465),(1200,700)],"#344456",.31),
+            ([(-700,775),(-450,639),(-300,565),(-150,666),(-35,580),(110,675),(240,533),(320,653),(455,575),(570,665),(690,549),(890,669),(1200,780)],"#1E2C3A",.52)
+        ]:
+            poly(p+[(1350,1500),(-700,1500)],col,depth)
     # Chasm: layered rock faces, bright edge, fractured slabs and visual depth.
-    for left,right in [(-650,GAP[0]),(GAP[1],1450)]:
+    gap=gap_for(data)
+    for left,right in ([(-650,gap[0]),(gap[1],1450)] if gap else [(-650,1450)]):
         poly([(left,GROUND),(right,GROUND),(right-9,GROUND+36),(right-27,GROUND+98),
               (right-3,GROUND+185),(right-35,GROUND+500),(left,GROUND+650)],"#111922")
         poly([(left,GROUND),(right,GROUND),(right-8,GROUND+18),(left,GROUND+18)],"#495059")
@@ -67,7 +72,7 @@ def frame(data,t,size,bg=None):
         ellipse((px+t*(2+j%4),py+math.sin(t*.7+j)*3),.9,.9,"#BE9A7D",.67)
     root,s=state(data,t)
     x=root["x"];lift=root["lift"]
-    if x<=GAP[0] or x>=GAP[1]:
+    if not gap or x<=gap[0] or x>=gap[1]:
         shadow=max(.25,1-lift/165)
         ellipse((x,GROUND+3),26*shadow,4*shadow,"#070C13")
     # Story event driven particles: takeoff, touchdown, first recovery step.
