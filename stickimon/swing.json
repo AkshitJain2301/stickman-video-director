@@ -1,0 +1,14 @@
+{
+  "seed": 47,
+  "hero": "#ffbd32",
+  "scarf": "#ff4735",
+  "captions": [
+    [0, 2.5, "THE WATER IS RISING."],
+    [4.4, 6.2, "TOO FAR."],
+    [8.7, 10.5, "STILL SHORT."],
+    [11.4, 13.1, "THE ROPE IS TEARING."],
+    [14, 16.25, "ONE MORE SWING."],
+    [20.25, 21.7, "HOLD ON."],
+    [23.2, 26, "EVERY SWING COUNTED."]
+  ]
+}
