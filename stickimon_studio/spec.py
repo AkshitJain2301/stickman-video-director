@@ -18,8 +18,8 @@ def number(value, name, low, high):
 
 
 def validate(data):
-    if not isinstance(data, dict) or data.get("version") not in (1,2) or isinstance(data.get("version"),bool):
-        raise ValueError("Expected episode manifest version 1 or 2")
+    if not isinstance(data, dict) or data.get("version") not in (1,2,3) or isinstance(data.get("version"),bool):
+        raise ValueError("Expected episode manifest version 1, 2 or 3")
     v2=data["version"]==2
     if not isinstance(data.get("id"), str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", data["id"]):
         raise ValueError("Invalid episode id")
@@ -28,6 +28,10 @@ def validate(data):
     duration = number(data.get("duration"), "duration", 1, 60)
     if abs(duration * 30 - round(duration * 30)) > 1e-6:
         raise ValueError("Duration must align to the 30 and 60 fps grids")
+    if data["version"]==3:
+        if data.get("audio")!="silent":raise ValueError("Currently supports silent test footage only")
+        from .combat import validate_combat
+        return validate_combat(data)
     if data.get("environment") != "ravine":
         raise ValueError("Currently supports only the ravine environment")
     if data.get("audio") != "silent":
