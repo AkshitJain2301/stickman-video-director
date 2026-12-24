@@ -125,3 +125,60 @@ Upstream software remains governed by its existing MIT license; third-party asse
 Phase 2 adds continuous clip blending, fixed-length expressive limbs, distance-driven gait, cubic motion, art/camera enhancements and 13 tested primitives; it remains a short 2D engineering animation and does not replace the upstream B6 engine. No autonomous story authoring, full rigid-body physics, interacting combat, generated audio, character turnarounds or full-speed creative acceptance yet.
 
 Phase 3 introduces contact-checked two-actor authored combat, real time-based impulse/debris physics, event-timed visual effects and six authored camera shots. It is still a test backend: no autonomous match logic, weapon simulation, complex rigid-body world, designed audio track or final creative approval.
+
+## Phase 4 — offline episode production (v0.4.0)
+
+From the repository root, after installing the existing requirements and FFmpeg:
+
+```bash
+python -m stickimon_studio plan stickimon_studio/episodes/season01 --seed 2026 --count 3
+python -m stickimon_studio produce stickimon_studio/episodes/season01 --profile preview
+python -m stickimon_studio produce stickimon_studio/episodes/season01 --profile test60
+```
+
+The `plan` command compiles a deterministic season from a seed (0 to 2^32-1).
+It cycles three authored story structures: crossing a gap, overcoming fatigue
+on solid ground, and a counterattack duel. Each includes a title, motivational
+lesson, logline, timed storyboard, render manifest, clips and camera selection.
+Four procedural scenery families (alpine, foundry, city, desert) generate
+different silhouettes, colors and layouts. Gap geometry, trajectories,
+camera tracking and staging vary within validated bounds. The duel uses the
+Phase 3 contact choreography with a translated contact system and varied entry.
+The comeback is a new ground-based sequence, not a renamed leap.
+
+To choose one structure, add `--archetype crossing|comeback|duel`. Use
+`--start 100 --count 100` to make another range in a different directory; count
+is limited to 500 per plan. Generation performs full 60 FPS rig/physics
+preflight before saving. Plans are immutable: rerunning the same parameters is
+idempotent; changing them requires a new directory. Exact visual signatures
+exclude the episode title, ID and descriptive beats and detect identical
+render manifests within a plan. This is **not** a semantic similarity detector.
+The three authored story structures and finite text banks can recur.
+
+`produce` is sequential and local-first. It validates the plan, renders each
+episode using the selected profile, records its status atomically and continues
+after an individual failure. Re-running the command checks and reuses valid
+content-addressed videos, re-runs QA and retries failures. Do not run multiple
+producers against the same directory concurrently. A hard interruption during
+encoding may leave a `film.partial.mp4`; inspect/remove only that abandoned
+partial before retrying. Plan and checkpoint JSON are intentionally local and
+not tracked. The plan embeds the complete manifests and storyboards.
+
+Output within the plan directory:
+
+- `plan.json`: complete immutable storyboards and render manifests with hashes.
+- `queue-preview.json` / `queue-test60.json`: per-profile progress, errors and output paths.
+- `films/<episode-id>/<fingerprint>/film.mp4`: H.264 silent rendered film.
+- `review.json`: FFprobe checks and frame-wise rig / contact diagnostics.
+- `contact-sheet.png`: eight sampled decoded frames.
+- `production-qa.json`: encoding/rig checks plus decoded sample brightness,
+  contrast, temporal change, MP4 checksum and review state.
+
+QA checks technical consistency; it cannot judge acting, semantic originality,
+viewer retention, pacing, copyright clearance or publication quality. Success
+is `review_pending`, never automatically publish-ready. No automatic uploading,
+AI model calls, voice, captions, or music. Story generation is rule-based, not
+unrestricted AI screenwriting. These 8-second proof-of-concept films are single
+stages with a bounded choreography repertoire, not complete long-form episodes.
+For genuine larger-scale diversity, add more authored story grammars, motion
+sequences, layouts, multi-scene assembly and creative review before publishing.
