@@ -47,8 +47,27 @@ def main(argv=None):
     batch.add_argument("directory",type=Path)
     batch.add_argument("--profile",choices=PROFILES,default="preview")
     batch.add_argument("--output",type=Path,default=Path("stickimon_studio/outputs"))
+    plan=sub.add_parser("plan",help="Generate immutable storyboards and render manifests")
+    plan.add_argument("directory",type=Path)
+    plan.add_argument("--seed",type=int,required=True)
+    plan.add_argument("--count",type=int,default=3)
+    plan.add_argument("--start",type=int,default=0)
+    plan.add_argument("--archetype",choices=("crossing","comeback","duel"))
+    produce=sub.add_parser("produce",help="Render a planned batch and run QA")
+    produce.add_argument("directory",type=Path)
+    produce.add_argument("--profile",choices=PROFILES,default="preview")
     args=p.parse_args(argv)
     try:
+        if args.command=="plan":
+            from .production import create_plan
+            plan=create_plan(args.directory,args.seed,args.count,args.start,args.archetype)
+            print(json.dumps({"plan":str(args.directory/"plan.json"),"episodes":[e["id"] for e in plan["entries"]]},indent=2))
+            return 0
+        if args.command=="produce":
+            from .production import run_plan
+            results=run_plan(args.directory,args.profile)
+            print(json.dumps(results,indent=2))
+            return 0 if all(j.get("technical_pass") for j in results["jobs"].values()) else 1
         if args.command=="doctor":
             r=doctor();print(json.dumps(r,indent=2));return 0 if r["ready_for_local_pilot"] else 1
         if args.command in {"init-pilot","init-action","init-combat"}:
