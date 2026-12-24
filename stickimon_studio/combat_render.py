@@ -5,6 +5,8 @@ import random
 from PIL import Image,ImageDraw
 from .combat import GROUND,PILLAR_WIDTH,actor_state,camera_state,debris,event_geometry
 
+from .stage import scenery
+
 PALETTES={
     "amber":("#9F4028","#E67538","#FF9C43","#FFD59B"),
     "cyan":("#285773","#438CAC","#81CFE1","#D1F6F0"),
@@ -41,21 +43,25 @@ def frame(data,t,size,bg=None):
     def box(x,y,x2,y2,col,depth=1.):
         poly([(x,y),(x2,y),(x2,y2),(x,y2)],col,depth)
     # Atmospheric strata and original industrial temple skyline.
-    ellipse((385,400),83,83,"#655063",.15)
-    ellipse((385,400),65,65,"#A36F76",.15)
-    ellipse((385,400),42,42,"#F3C4A2",.15)
-    rng=random.Random(174)
-    for x in range(-500,1150,58):
-        top=rng.randrange(410,565);width=rng.randrange(25,63)
-        poly([(x,650),(x,top),(x+width*.7,top-15),(x+width,top),(x+width,650)],"#272E45",.28)
-        if x%3==0:box(x+8,top+20,x+11,top+35,"#A77A76",.28)
-    # Massive, weathered arches in middle distance.
-    for x in range(-460,1350,180):
-        box(x,465,x+32,GROUND+15,"#353849",.56)
-        box(x-9,460,x+42,476,"#54505D",.56)
-        box(x-5,665,x+37,686,"#4A4654",.56)
-        poly([(x+26,465),(x+70,420),(x+126,420),(x+174,465),(x+174,479),(x+125,438),(x+72,438),(x+26,480)],"#353849",.56)
-        line([(x+4,510),(x+17,525),(x+9,570)],"#272B3C",2,.56)
+    rng=random.Random(data.get("stage",{}).get("seed",174))
+    if "stage" in data:
+        scenery(data["stage"],poly,line,ellipse,GROUND)
+    else:
+        ellipse((385,400),83,83,"#655063",.15)
+        ellipse((385,400),65,65,"#A36F76",.15)
+        ellipse((385,400),42,42,"#F3C4A2",.15)
+        rng=random.Random(174)
+        for x in range(-500,1150,58):
+            top=rng.randrange(410,565);width=rng.randrange(25,63)
+            poly([(x,650),(x,top),(x+width*.7,top-15),(x+width,top),(x+width,650)],"#272E45",.28)
+            if x%3==0:box(x+8,top+20,x+11,top+35,"#A77A76",.28)
+        # Massive, weathered arches in middle distance.
+        for x in range(-460,1350,180):
+            box(x,465,x+32,GROUND+15,"#353849",.56)
+            box(x-9,460,x+42,476,"#54505D",.56)
+            box(x-5,665,x+37,686,"#4A4654",.56)
+            poly([(x+26,465),(x+70,420),(x+126,420),(x+174,465),(x+174,479),(x+125,438),(x+72,438),(x+26,480)],"#353849",.56)
+            line([(x+4,510),(x+17,525),(x+9,570)],"#272B3C",2,.56)
     # Broad floor and layered side walls; consistent horizon curve.
     poly([(-900,GROUND),(1600,GROUND),(1600,1300),(-900,1300)],"#171E2B")
     box(-900,GROUND,1600,GROUND+11,"#535061")
