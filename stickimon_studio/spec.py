@@ -5,6 +5,7 @@ import json
 import math
 import re
 from pathlib import Path
+from .motion import CLIP_NAMES
 
 PROFILES = {"preview": (540, 960, 30), "test60": (1080, 1920, 60)}
 POSES = {"run", "anticipate", "jump", "land", "stand", "victory"}
@@ -17,8 +18,9 @@ def number(value, name, low, high):
 
 
 def validate(data):
-    if not isinstance(data, dict) or data.get("version") != 1:
-        raise ValueError("Expected episode manifest version 1")
+    if not isinstance(data, dict) or data.get("version") not in (1,2) or isinstance(data.get("version"),bool):
+        raise ValueError("Expected episode manifest version 1 or 2")
+    v2=data["version"]==2
     if not isinstance(data.get("id"), str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", data["id"]):
         raise ValueError("Invalid episode id")
     if not isinstance(data.get("title"), str) or not 1 <= len(data["title"]) <= 100:
@@ -27,11 +29,11 @@ def validate(data):
     if abs(duration * 30 - round(duration * 30)) > 1e-6:
         raise ValueError("Duration must align to the 30 and 60 fps grids")
     if data.get("environment") != "ravine":
-        raise ValueError("Phase 1 supports only the ravine environment")
+        raise ValueError("Currently supports only the ravine environment")
     if data.get("audio") != "silent":
-        raise ValueError("Phase 1 supports silent test footage only")
+        raise ValueError("Currently supports silent test footage only")
     for name, channels in (("motion", {"x": (-500, 1000), "lift": (0, 400)}),
-                           ("camera", {"x": (-500, 1000), "zoom": (0.8, 1.6)})):
+                           ("camera", {"x": (-500, 1000), "zoom": (0.8, 2.8) if v2 else (0.8, 1.6), **({"y":(350,760)} if v2 else {})})):
         keys = data.get(name)
         if not isinstance(keys, list) or len(keys) < 2:
             raise ValueError(f"{name}: at least two keyframes required")
@@ -42,12 +44,30 @@ def validate(data):
             times.append(number(key.get("t"), f"{name}.t", 0, duration))
             for field, bounds in channels.items():
                 number(key.get(field), f"{name}.{field}", *bounds)
-            if name == "motion" and key.get("pose") not in POSES:
+            if not v2 and name == "motion" and key.get("pose") not in POSES:
                 raise ValueError("Unknown motion pose")
             if key.get("ease", "linear") not in {"linear", "smooth"}:
                 raise ValueError("Unknown easing")
         if times[0] != 0 or times[-1] != duration or any(b <= a for a, b in zip(times, times[1:])):
             raise ValueError(f"{name}: ordered keys must span the entire episode")
+    if v2:
+        clips=data.get("clips")
+        if not isinstance(clips,list) or not clips:
+            raise ValueError("Motion clips are required for version 2")
+        previous=0.
+        for i,clip in enumerate(clips):
+            if not isinstance(clip,dict) or clip.get("name") not in CLIP_NAMES:
+                raise ValueError("Unknown motion clip")
+            start=number(clip.get("start"),"clip.start",0,duration)
+            end=number(clip.get("end"),"clip.end",0,duration)
+            if abs(start-previous)>1e-8 or end<=start:
+                raise ValueError("Motion clips must be contiguous and ordered")
+            blend=number(clip.get("blend",.12),"clip.blend",0,end-start)
+            if i and blend<=0:
+                raise ValueError("Incoming clips need a positive transition blend")
+            previous=end
+        if abs(previous-duration)>1e-8:
+            raise ValueError("Motion clips must cover the entire episode")
     beats = data.get("beats")
     if not isinstance(beats, list) or not beats:
         raise ValueError("At least one narrative beat required")
