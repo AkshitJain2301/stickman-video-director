@@ -1,10 +1,10 @@
-# STICKIMON Studio · Phase 2 (v0.2.0)
+# STICKIMON Studio · Phase 3 (v0.3.0)
 Local-first, original motivational-Shorts production foundation for the STICKIMON channel.
 
 This directory is intentionally independent of the upstream directing-stickman-videos Skill.
-Its original implementation is not patched. Phase 2 adds an articulated 2D action backend while retaining the Phase 1 manifest/renderer. Neither is B6 Studio 62, and neither implies publish-ready professional quality.
+Its original implementation is not patched. Phase 3 adds a two-actor cinematic combat backend while preserving Phase 1 and Phase 2 manifest/render routes. The local 2D backends are not B6 Studio 62 and do not imply publish-ready professional quality.
 
-## Phase 2 quick start (Windows PowerShell or Unix shell)
+## Phase 3 quick start (Windows PowerShell or Unix shell)
 Run from the repository root with Python 3.11+ (3.12 recommended), FFmpeg with libx264 and FFprobe on PATH. No API keys or video-model credits are necessary. Optional upstream B6 requires its own dependencies, including Node and a working WebGPU adapter.
 
 ```sh
@@ -18,13 +18,13 @@ Unix: `source .venv/bin/activate`
 python -m pip install -r stickimon_studio/requirements.txt
 python -m stickimon_studio doctor
 python -m unittest discover -s stickimon_studio/tests -v
-python -m stickimon_studio init-action stickimon_studio/episodes/action.json
-python -m stickimon_studio validate stickimon_studio/episodes/action.json
-python -m stickimon_studio render stickimon_studio/episodes/action.json --profile preview
-python -m stickimon_studio render stickimon_studio/episodes/action.json --profile test60
+python -m stickimon_studio init-combat stickimon_studio/episodes/combat.json
+python -m stickimon_studio validate stickimon_studio/episodes/combat.json
+python -m stickimon_studio render stickimon_studio/episodes/combat.json --profile preview
+python -m stickimon_studio render stickimon_studio/episodes/combat.json --profile test60
 ```
 
-Use `init-action` (v2) or `init-pilot` (legacy v1) once per file; it refuses to overwrite. Output is local at
+Use `init-combat` (v3), `init-action` (v2) or `init-pilot` (legacy v1) once per file; it refuses to overwrite. Output is local at
 `stickimon_studio/outputs/<episode-id>/<fingerprint>/film.mp4`, alongside `review.json`.
 Preview = 540×960 at 30 fps; test60 = 1080×1920 at true 60 fps, sampled at each frame rather than duplicate frames.
 Both are silent engineering clips. Final production remains out of scope.
@@ -36,6 +36,30 @@ python -m stickimon_studio batch stickimon_studio/episodes --profile preview
 ```
 
 Batch preserves available successful episodes when another fails and exits nonzero if any fail. It is not an automatic story generator.
+
+## Phase 3 combat architecture
+
+| Module | Responsibility |
+|---|---|
+| `combat.py` | Version 3 two-actor timeline, mirrored facing, authored block/miss/hit/pillar-contact checks, hit impulses, camera cuts, frame diagnostics |
+| `physics.py` | Finite friction-braked slide, analytical gravity and exact floor-bounce times with restitution, seeded fragments, point/segment distance |
+| `combat_render.py` | Original ruined arena, two palettes, articulated actors, layered parallax, event-timed speed streaks, short local impact accents, shock rings, sparks and dust-like debris |
+| `tests/test_combat.py` | 16 new unit and integration-level tests, including prior-version regression suite |
+
+### Version 3 manifest
+
+Start with `init-combat`. The episode is eight seconds, portrait and intentionally silent. Both actors have unique IDs, fixed facing (+1 or -1), separate root motion curves and contiguous clip timelines, and amber/cyan palettes. The arena currently has one floor and one brittle pillar (`pillar_x`).
+
+- `events`: ordered `block`, `miss`, `hit` and `break` entries, with seconds, actor/target and contact radius. Choose `near_arm`, `far_arm`, `near_leg`, or `far_leg` for attack events. A hit adds authored screen-space vx, upward vy and positive deceleration to the target after contact. The strike reaches a segment of the target's rig (guard arms for block, torso/neck for hit/miss); break measures the actor against the near pillar edge. Miss must exceed the supplied radius, hit/block/break must meet it. Bad contacts are rejected. This is contact-checked **authored cinematic choreography**, not an unrestricted autonomous fighting simulator.
+- `shots`: contiguous half-open cut intervals with camera x, y and zoom keys spanning each shot; sample shot-local keyframes instead of interpolating across hard cuts. Impacts add decaying, bounded shake.
+- Destruction: the single pillar changes state once after the validated break event, spawning 42 deterministic chunks from three vertical bands. Chunks follow analytic gravity, floor bounces and friction-braked horizontal travel. No persistent generic rigid-body scene graph or inter-fragment collision solver.
+- Native 60 FPS evaluates all trajectories, poses, physics and effects at each output frame. Short local impact accents are intentionally brief and no full-screen strobe is used.
+
+### Quality gates
+
+The encoder validates dimensions, H.264, frame rate, frame count, duration, yuv420p and intentional silence. Phase 3 also samples each actor at the requested rate to check limb lengths, finite coordinates, floor and frame bounds, root overlap, debris floor bounds and scheduled contacts. These are measurable diagnostics, not full collision physics or artistic acceptance. The review record keeps `visual_review=pending` and `publish_ready=false`.
+
+See [Phase 3 validation](PHASE3_VALIDATION.md) for observed test and render evidence.
 
 ## Phase 2 animation architecture
 
@@ -84,9 +108,9 @@ Every episode is a new authored manifest, not a rerender of upstream reference f
 - Local projects should not be written inside the upstream installed Skill.
 - A partially interrupted render is not automatically trusted or overwritten.
 
-## Roadmap beyond Phase 2
+## Roadmap beyond Phase 3
 1. Verify upstream B6 doctor, runtime, WebGPU and native examples against the target Windows machine. Keep its existing 30 fps contract intact.
-2. Expand Phase 2 rig to bilateral facing, richer acting, exact contact constraints through transitions and interacting characters; add camera cuts and true collision-aware action.
+2. Extend Phase 3 to dynamic facing, richer acting, swept/continuous contact constraints, multiple opponents and destructible props, and a richer collision-aware physics system.
 3. Introduce environment, prop and motion registries; author original survival/action scenarios.
 4. Prototype a separate B6 adapter if the GPU runtime works. Native B6 60 fps needs changes to sampling, cut validation, captions, probes and audio tolerances, not a changed encoder flag.
 5. Add story and shot authoring, script/asset provenance, optional authorized sound, visual/audio review and release approvals.
@@ -99,3 +123,5 @@ The legacy procedural pilot is deliberately simple: flat geometric environment, 
 Upstream software remains governed by its existing MIT license; third-party assets have independent terms.
 
 Phase 2 adds continuous clip blending, fixed-length expressive limbs, distance-driven gait, cubic motion, art/camera enhancements and 13 tested primitives; it remains a short 2D engineering animation and does not replace the upstream B6 engine. No autonomous story authoring, full rigid-body physics, interacting combat, generated audio, character turnarounds or full-speed creative acceptance yet.
+
+Phase 3 introduces contact-checked two-actor authored combat, real time-based impulse/debris physics, event-timed visual effects and six authored camera shots. It is still a test backend: no autonomous match logic, weapon simulation, complex rigid-body world, designed audio track or final creative approval.
